@@ -1,0 +1,23 @@
+from aiogram import Router
+from aiogram.filters import Command, CommandStart
+from aiogram.types import Message
+
+router = Router()
+
+HELP = (
+    "Я помогаю вести ролевой чат.\n\n"
+    "/help - эта справка"
+)
+
+
+@router.message(CommandStart())
+async def cmd_start(message: Message):
+    await message.answer(
+        "Привет! Я бот-помощник для ролевого чата.\n"
+        "Добавь меня в группу и дай права админа. Все команды - /help"
+    )
+
+
+@router.message(Command("help"))
+async def cmd_help(message: Message):
+    await message.answer(HELP)
