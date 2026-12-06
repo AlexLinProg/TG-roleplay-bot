@@ -112,6 +112,18 @@ async def review_callback(call: CallbackQuery, bot: Bot, db: Database):
     await call.answer()
 
 
+STATUS_TEXT = {"pending": "на проверке", "approved": "принят", "rejected": "отклонён"}
+
+
+@router.message(Command("me"))
+async def cmd_me(message: Message, db: Database):
+    char = db.get_character(message.chat.id, message.from_user.id)
+    if not char:
+        await message.answer("У тебя пока нет персонажа. Заполни анкету: /anketa")
+        return
+    await message.answer(f"{card(char)}\n\nСтатус: {STATUS_TEXT[char['status']]}", parse_mode="HTML")
+
+
 @router.message(Command("pending"))
 async def cmd_pending(message: Message, bot: Bot, db: Database):
     if not await is_admin(bot, message.chat.id, message.from_user.id):
