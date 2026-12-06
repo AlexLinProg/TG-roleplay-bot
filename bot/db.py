@@ -82,3 +82,27 @@ class Database:
 
     def all(self, sql: str, params=()):
         return self.conn.execute(sql, params).fetchall()
+
+    # персонажи
+
+    def get_character(self, chat_id: int, user_id: int):
+        return self.one("SELECT * FROM characters WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
+
+    def get_character_by_id(self, char_id: int):
+        return self.one("SELECT * FROM characters WHERE id = ?", (char_id,))
+
+    def submit_character(self, chat_id: int, user_id: int, name: str, race: str, bio: str) -> int:
+        # повторная анкета перезаписывает старую и снова уходит на проверку
+        self.execute(
+            "INSERT INTO characters (chat_id, user_id, name, race, bio, status) VALUES (?, ?, ?, ?, ?, 'pending') "
+            "ON CONFLICT (chat_id, user_id) DO UPDATE SET name = excluded.name, race = excluded.race, "
+            "bio = excluded.bio, status = 'pending'",
+            (chat_id, user_id, name, race, bio),
+        )
+        return self.get_character(chat_id, user_id)["id"]
+
+    def set_character_status(self, char_id: int, status: str):
+        self.execute("UPDATE characters SET status = ? WHERE id = ?", (status, char_id))
+
+    def pending_characters(self, chat_id: int):
+        return self.all("SELECT * FROM characters WHERE chat_id = ? AND status = 'pending' ORDER BY id", (chat_id,))
