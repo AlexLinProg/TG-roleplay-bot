@@ -42,7 +42,7 @@ async def cmd_anketa(message: Message, state: FSMContext, db: Database):
     await message.answer("Заполняем анкету. Как зовут персонажа?\n(/cancel - отмена)")
 
 
-@router.message(Anketa.name, F.text)
+@router.message(Anketa.name, F.text, ~F.text.startswith("/"))
 async def anketa_name(message: Message, state: FSMContext):
     name = message.text.strip()
     if len(name) > NAME_MAX:
@@ -53,7 +53,7 @@ async def anketa_name(message: Message, state: FSMContext):
     await message.answer("Раса и класс? Например: эльф, лучник")
 
 
-@router.message(Anketa.race, F.text)
+@router.message(Anketa.race, F.text, ~F.text.startswith("/"))
 async def anketa_race(message: Message, state: FSMContext):
     await state.update_data(race=message.text.strip()[:100])
     await state.set_state(Anketa.bio)
@@ -75,7 +75,7 @@ def card(char) -> str:
     )
 
 
-@router.message(Anketa.bio, F.text)
+@router.message(Anketa.bio, F.text, ~F.text.startswith("/"))
 async def anketa_bio(message: Message, state: FSMContext, db: Database):
     data = await state.get_data()
     await state.clear()
