@@ -123,3 +123,27 @@ class Database:
             "ON CONFLICT (character_id, name) DO UPDATE SET value = excluded.value",
             (char_id, name, value),
         )
+
+    # инвентарь
+
+    def get_inventory(self, char_id: int):
+        return self.all("SELECT item, qty FROM inventory WHERE character_id = ? ORDER BY item", (char_id,))
+
+    def add_item(self, char_id: int, item: str, qty: int = 1):
+        self.execute(
+            "INSERT INTO inventory (character_id, item, qty) VALUES (?, ?, ?) "
+            "ON CONFLICT (character_id, item) DO UPDATE SET qty = qty + excluded.qty",
+            (char_id, item, qty),
+        )
+
+    def remove_item(self, char_id: int, item: str, qty: int = 1) -> bool:
+        row = self.one("SELECT qty FROM inventory WHERE character_id = ? AND item = ?", (char_id, item))
+        if not row or row["qty"] < qty:
+            return False
+        if row["qty"] == qty:
+            self.execute("DELETE FROM inventory WHERE character_id = ? AND item = ?", (char_id, item))
+        else:
+            self.execute(
+                "UPDATE inventory SET qty = qty - ? WHERE character_id = ? AND item = ?", (qty, char_id, item)
+            )
+        return True
