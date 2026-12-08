@@ -106,3 +106,20 @@ class Database:
 
     def pending_characters(self, chat_id: int):
         return self.all("SELECT * FROM characters WHERE chat_id = ? AND status = 'pending' ORDER BY id", (chat_id,))
+
+    def approved_character(self, chat_id: int, user_id: int):
+        return self.one(
+            "SELECT * FROM characters WHERE chat_id = ? AND user_id = ? AND status = 'approved'", (chat_id, user_id)
+        )
+
+    # характеристики
+
+    def get_stats(self, char_id: int):
+        return self.all("SELECT name, value FROM stats WHERE character_id = ? ORDER BY name", (char_id,))
+
+    def set_stat(self, char_id: int, name: str, value: int):
+        self.execute(
+            "INSERT INTO stats (character_id, name, value) VALUES (?, ?, ?) "
+            "ON CONFLICT (character_id, name) DO UPDATE SET value = excluded.value",
+            (char_id, name, value),
+        )
