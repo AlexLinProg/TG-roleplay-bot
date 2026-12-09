@@ -147,3 +147,32 @@ class Database:
                 "UPDATE inventory SET qty = qty - ? WHERE character_id = ? AND item = ?", (qty, char_id, item)
             )
         return True
+
+    # локации
+
+    def add_location(self, chat_id: int, name: str, description: str):
+        self.execute(
+            "INSERT INTO locations (chat_id, name, description) VALUES (?, ?, ?) "
+            "ON CONFLICT (chat_id, name) DO UPDATE SET description = excluded.description",
+            (chat_id, name, description),
+        )
+
+    def get_locations(self, chat_id: int):
+        return self.all("SELECT * FROM locations WHERE chat_id = ? ORDER BY name", (chat_id,))
+
+    def find_location(self, chat_id: int, name: str):
+        # без учёта регистра, чтобы /go таверна тоже работало
+        for loc in self.get_locations(chat_id):
+            if loc["name"].lower() == name.lower():
+                return loc
+        return None
+
+    def move_character(self, char_id: int, location: str):
+        self.execute("UPDATE characters SET location = ? WHERE id = ?", (location, char_id))
+
+    def characters_by_location(self, chat_id: int):
+        return self.all(
+            "SELECT name, location FROM characters WHERE chat_id = ? AND status = 'approved' "
+            "ORDER BY location, name",
+            (chat_id,),
+        )
