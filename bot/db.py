@@ -170,6 +170,19 @@ class Database:
     def move_character(self, char_id: int, location: str):
         self.execute("UPDATE characters SET location = ? WHERE id = ?", (location, char_id))
 
+    # время мира: день и часть суток (0 утро, 1 день, 2 вечер, 3 ночь)
+
+    def get_world(self, chat_id: int) -> tuple[int, int]:
+        row = self.one("SELECT day, part FROM world WHERE chat_id = ?", (chat_id,))
+        return (row["day"], row["part"]) if row else (1, 0)
+
+    def set_world(self, chat_id: int, day: int, part: int):
+        self.execute(
+            "INSERT INTO world (chat_id, day, part) VALUES (?, ?, ?) "
+            "ON CONFLICT (chat_id) DO UPDATE SET day = excluded.day, part = excluded.part",
+            (chat_id, day, part),
+        )
+
     def characters_by_location(self, chat_id: int):
         return self.all(
             "SELECT name, location FROM characters WHERE chat_id = ? AND status = 'approved' "

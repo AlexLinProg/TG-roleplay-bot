@@ -63,3 +63,49 @@ async def cmd_where(message: Message, db: Database):
         names = ", ".join(html.escape(c["name"]) for c in group)
         lines.append(f"<b>{html.escape(location or 'неизвестно где')}</b>: {names}")
     await message.answer("\n".join(lines), parse_mode="HTML")
+
+
+PARTS = ["утро", "день", "вечер", "ночь"]
+PART_ICONS = ["🌅", "☀️", "🌇", "🌙"]
+
+
+def world_time_text(day: int, part: int) -> str:
+    return f"{PART_ICONS[part]} День {day}, {PARTS[part]}"
+
+
+def shift(day: int, part: int, steps: int) -> tuple[int, int]:
+    total = (day - 1) * 4 + part + steps
+    return total // 4 + 1, total % 4
+
+
+@router.message(Command("time"))
+async def cmd_time(message: Message, db: Database):
+    await message.answer(world_time_text(*db.get_world(message.chat.id)))
+
+
+@router.message(Command("advance"))
+async def cmd_advance(message: Message, command: CommandObject, bot: Bot, db: Database):
+    if not await is_admin(bot, message.chat.id, message.from_user.id):
+        await message.answer("Только для админов.")
+        return
+    arg = (command.args or "1").strip()
+    if not arg.isdigit() or not 1 <= int(arg) <= 40:
+        await message.answer("Сколько частей суток промотать? Например /advance 2 (от 1 до 40)")
+        return
+    day, part = shift(*db.get_world(message.chat.id), int(arg))
+    db.set_world(message.chat.id, day, part)
+    await message.answer(f"Время идёт...\n{world_time_text(day, part)}")
+
+
+@router.message(Command("settime"))
+async def cmd_settime(message: Message, command: CommandObject, bot: Bot, db: Database):
+    if not await is_admin(bot, message.chat.id, message.from_user.id):
+        await message.answer("Только для админов.")
+        return
+    parts = (command.args or "").lower().split()
+    if len(parts) != 2 or not parts[0].isdigit() or parts[1] not in PARTS or int(parts[0]) < 1:
+        await message.answer("Формат: /settime 3 вечер (утро, день, вечер или ночь)")
+        return
+    day, part = int(parts[0]), PARTS.index(parts[1])
+    db.set_world(message.chat.id, day, part)
+    await message.answer(world_time_text(day, part))
