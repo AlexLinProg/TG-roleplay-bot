@@ -183,6 +183,27 @@ class Database:
             (chat_id, day, part),
         )
 
+    # события по расписанию, run_at хранится в UTC
+
+    def add_event(self, chat_id: int, run_at: str, text: str) -> int:
+        cur = self.execute("INSERT INTO events (chat_id, run_at, text) VALUES (?, ?, ?)", (chat_id, run_at, text))
+        return cur.lastrowid
+
+    def upcoming_events(self, chat_id: int):
+        return self.all(
+            "SELECT * FROM events WHERE chat_id = ? AND done = 0 ORDER BY run_at LIMIT 20", (chat_id,)
+        )
+
+    def delete_event(self, chat_id: int, event_id: int) -> bool:
+        cur = self.execute("DELETE FROM events WHERE id = ? AND chat_id = ? AND done = 0", (event_id, chat_id))
+        return cur.rowcount > 0
+
+    def due_events(self, now: str):
+        return self.all("SELECT * FROM events WHERE done = 0 AND run_at <= ? ORDER BY run_at", (now,))
+
+    def mark_event_done(self, event_id: int):
+        self.execute("UPDATE events SET done = 1 WHERE id = ?", (event_id,))
+
     def characters_by_location(self, chat_id: int):
         return self.all(
             "SELECT name, location FROM characters WHERE chat_id = ? AND status = 'approved' "
