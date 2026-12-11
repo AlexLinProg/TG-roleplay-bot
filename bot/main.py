@@ -6,6 +6,7 @@ from aiogram import Bot, Dispatcher
 from .config import load_config
 from .db import Database
 from .handlers import setup_routers
+from .scheduler import run_scheduler
 
 
 def create_dispatcher(db: Database) -> Dispatcher:
@@ -21,9 +22,11 @@ async def main():
     db = Database(config.db_path)
     bot = Bot(config.token)
     dp = create_dispatcher(db)
+    scheduler = asyncio.create_task(run_scheduler(bot, db))
     try:
         await dp.start_polling(bot)
     finally:
+        scheduler.cancel()
         db.close()
 
 
