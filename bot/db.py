@@ -204,6 +204,28 @@ class Database:
     def mark_event_done(self, event_id: int):
         self.execute("UPDATE events SET done = 1 WHERE id = ?", (event_id,))
 
+    # активность
+
+    def track_message(self, chat_id: int, user_id: int, symbols: int):
+        self.execute(
+            "INSERT INTO activity (chat_id, user_id, messages, symbols, last_at) "
+            "VALUES (?, ?, 1, ?, datetime('now')) "
+            "ON CONFLICT (chat_id, user_id) DO UPDATE SET messages = messages + 1, "
+            "symbols = symbols + excluded.symbols, last_at = excluded.last_at",
+            (chat_id, user_id, symbols),
+        )
+
+    def get_activity(self, chat_id: int, user_id: int):
+        return self.one("SELECT * FROM activity WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
+
+    def top_characters(self, chat_id: int, limit: int = 10):
+        return self.all(
+            "SELECT c.name, a.messages, a.symbols FROM characters c "
+            "JOIN activity a ON a.chat_id = c.chat_id AND a.user_id = c.user_id "
+            "WHERE c.chat_id = ? AND c.status = 'approved' ORDER BY a.messages DESC LIMIT ?",
+            (chat_id, limit),
+        )
+
     def characters_by_location(self, chat_id: int):
         return self.all(
             "SELECT name, location FROM characters WHERE chat_id = ? AND status = 'approved' "

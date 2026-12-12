@@ -6,12 +6,14 @@ from aiogram import Bot, Dispatcher
 from .config import load_config
 from .db import Database
 from .handlers import setup_routers
+from .middlewares import ActivityMiddleware
 from .scheduler import run_scheduler
 
 
 def create_dispatcher(db: Database) -> Dispatcher:
     # db попадает в хендлеры аргументом db
     dp = Dispatcher(db=db)
+    dp.message.outer_middleware(ActivityMiddleware())
     dp.include_router(setup_routers())
     return dp
 
