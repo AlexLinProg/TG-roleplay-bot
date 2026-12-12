@@ -226,6 +226,29 @@ class Database:
             (chat_id, limit),
         )
 
+    # предупреждения
+
+    def add_warn(self, chat_id: int, user_id: int, reason: str) -> int:
+        self.execute("INSERT INTO warns (chat_id, user_id, reason) VALUES (?, ?, ?)", (chat_id, user_id, reason))
+        return self.count_warns(chat_id, user_id)
+
+    def count_warns(self, chat_id: int, user_id: int) -> int:
+        row = self.one("SELECT COUNT(*) AS n FROM warns WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
+        return row["n"]
+
+    def get_warns(self, chat_id: int, user_id: int):
+        return self.all("SELECT * FROM warns WHERE chat_id = ? AND user_id = ? ORDER BY id", (chat_id, user_id))
+
+    def remove_last_warn(self, chat_id: int, user_id: int) -> bool:
+        cur = self.execute(
+            "DELETE FROM warns WHERE id = (SELECT MAX(id) FROM warns WHERE chat_id = ? AND user_id = ?)",
+            (chat_id, user_id),
+        )
+        return cur.rowcount > 0
+
+    def clear_warns(self, chat_id: int, user_id: int):
+        self.execute("DELETE FROM warns WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
+
     def characters_by_location(self, chat_id: int):
         return self.all(
             "SELECT name, location FROM characters WHERE chat_id = ? AND status = 'approved' "

@@ -1,6 +1,6 @@
 from aiogram import Router
 
-from . import activity, characters, common, dice, events, sheet, world
+from . import activity, characters, common, dice, events, moderation, sheet, world
 
 
 def setup_routers() -> Router:
@@ -12,4 +12,5 @@ def setup_routers() -> Router:
     root.include_router(world.router)
     root.include_router(events.router)
     root.include_router(activity.router)
+    root.include_router(moderation.router)
     return root
