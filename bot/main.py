@@ -7,12 +7,13 @@ from .config import load_config
 from .db import Database
 from .handlers import setup_routers
 from .middlewares import ActivityMiddleware
+from .narrator import Narrator, StubNarrator
 from .scheduler import run_scheduler
 
 
-def create_dispatcher(db: Database) -> Dispatcher:
-    # db попадает в хендлеры аргументом db
-    dp = Dispatcher(db=db)
+def create_dispatcher(db: Database, narrator: Narrator | None = None) -> Dispatcher:
+    # db и narrator попадают в хендлеры аргументами
+    dp = Dispatcher(db=db, narrator=narrator or StubNarrator())
     dp.message.outer_middleware(ActivityMiddleware())
     dp.include_router(setup_routers())
     return dp
