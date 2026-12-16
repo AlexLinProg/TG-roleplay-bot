@@ -19,8 +19,10 @@ async def test_event_command(chat):
     texts = await chat.send("/event 01.01 12:00 Над городом взошла красная луна")
     assert "запланировано" in texts[0]
     events = chat.db.upcoming_events(CHAT_ID)
-    # в базе время по UTC, а 12:00 по Москве это 09:00 UTC
-    assert len(events) == 1 and events[0]["run_at"].endswith("-01-01 09:00:00")
+    assert len(events) == 1
+    # в базе время по UTC, обратно должно получиться 01.01 12:00 в поясе бота
+    run_at = datetime.strptime(events[0]["run_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    assert f"{run_at.astimezone(TZ):%d.%m %H:%M}" == "01.01 12:00"
 
 
 async def test_player_cannot_add_event(chat):

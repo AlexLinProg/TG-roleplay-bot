@@ -1,18 +1,15 @@
 import html
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from aiogram import Bot, Router
 from aiogram.filters import Command, CommandObject
 from aiogram.types import Message
 
+from ..config import TZ
 from ..db import Database
 from ..utils import is_admin
 
 router = Router()
-
-TZ = ZoneInfo("Europe/Moscow")
-
 
 def parse_when(date_part: str, time_part: str, now: datetime) -> datetime | None:
     # "25.12 18:30" в часовом поясе чата, год текущий
